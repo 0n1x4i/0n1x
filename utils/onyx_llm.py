@@ -136,11 +136,20 @@ def _openai_style(provider, model, system, user, images, api_key, temperature, m
     return (choices[0].get("message") or {}).get("content") or ""
 
 
+# Gemini 3.x thinks before answering and the thinking counts inside the output
+# budget: without headroom a long thought uses it all and the answer comes back empty.
+THINK_HEADROOM = 16384
+
+
+def _out_budget(model, max_tokens):
+    return int(max_tokens) + (THINK_HEADROOM if str(model).startswith("gemini-") else 0)
+
+
 def _gemini(model, system, user, images, api_key, temperature, max_tokens, seed, timeout):
     parts = [{"text": user}]
     for img in images:
         parts.append({"inlineData": {"mimeType": "image/png", "data": _png_b64(img)}})
-    gen = {"maxOutputTokens": max_tokens}
+    gen = {"maxOutputTokens": _out_budget(model, max_tokens)}
     if model not in _reg.no_sampling_models("gemini_text"):
         gen["temperature"] = temperature
     if seed:
@@ -157,6 +166,8 @@ def _gemini(model, system, user, images, api_key, temperature, max_tokens, seed,
         raise OnyxAPIError("Gemini", f"Gemini: no answer ({reason}).")
     texts = [p.get("text", "") for p in (cands[0].get("content") or {}).get("parts", [])
              if "text" in p and not p.get("thought")]
+    if not "".join(texts).strip():
+        raise OnyxAPIError("Gemini", f"Gemini: no answer ({cands[0].get('finishReason') or 'empty'}).")
     return "".join(texts)
 
 
@@ -217,7 +228,7 @@ def _vertex(model, system, user, images, folder, temperature, max_tokens, seed, 
     parts = [types.Part.from_text(text=user)]
     for img in images:
         parts.append(types.Part.from_bytes(data=base64.b64decode(_png_b64(img)), mime_type="image/png"))
-    cfg = {"max_output_tokens": max_tokens}
+    cfg = {"max_output_tokens": _out_budget(model, max_tokens)}
     if model not in _reg.no_sampling_models("gemini_text"):
         cfg["temperature"] = temperature
     if seed:
@@ -246,15 +257,21 @@ def _vertex(model, system, user, images, folder, temperature, max_tokens, seed, 
             if code == 400:            # a bad request is the same for every key
                 break
             continue
-        texts = []
+        texts, finish = [], None
         for cand in (getattr(resp, "candidates", None) or [])[:1]:
+            finish = getattr(cand, "finish_reason", None)
             for part in (getattr(getattr(cand, "content", None), "parts", None) or []):
                 if getattr(part, "text", None) and not getattr(part, "thought", False):
                     texts.append(part.text)
-        if texts:
+        if "".join(texts).strip():
             return "".join(texts)
         block = getattr(getattr(resp, "prompt_feedback", None), "block_reason", None)
-        raise OnyxAPIError("Vertex", f"Vertex: no answer ({block or 'empty'}).")
+        reason = str(getattr(block or finish, "name", None) or block or finish or "empty")
+        errors.append(f"{name}: no answer ({reason})")
+        empties = sum(1 for e in errors if "no answer" in e)
+        if empties >= 2:     # same answer twice: not a one-off, stop spending calls
+            raise OnyxAPIError("Vertex", "Vertex: no answer - " + " | ".join(errors[-2:]))
+        continue
     raise OnyxAPIError("Vertex", "Vertex: every key failed - " + " | ".join(errors[:4]))
 
 

@@ -7,7 +7,7 @@
 """
 OnyxNanoBananaAIO — Unified multimodal node.
 Google Gemini (API Studio) + WaveSpeed + Kie.ai + Fal.ai + Vertex AI
-nano-banana-pro + nano-banana-2 + Seedream 4.5 + Seedream 5 Pro.
+nano-banana-3 + nano-banana-pro + nano-banana-2 + Seedream 4.5 + Seedream 5 Pro + Seedream 5.5.
 API Keys: connect an ApiKeysLoaderNode to the corresponding inputs.
 
 The ~80 provider-specific generation methods (generate_unified and everything
@@ -74,11 +74,13 @@ from ..utils import onyx_cost as _api_cost
 # ── Values other pack files import directly (kept local, zero network) ──
 
 _MODEL_MAP = {
+    "Nano Banana 3":   "gemini-nano-banana-3",
     "Nano Banana Pro": "gemini-3-pro-image",
     "Nano Banana 2.1": "gemini-nano-banana-2.1",
     "Nano Banana 2":   "gemini-3.1-flash-image",
     "Seedream 4.5":    "seedream-v4.5",
     "Seedream 5 Pro":  "seedream-5-pro",       # KIE uniquement pour l'instant
+    "Seedream 5.5":    "seedream-5.5",         # WAVESPEED / KIE / FAL
     "GPT Image 2.0":   "openai/gpt-image-2",   # WaveSpeed uniquement
     "GPT Image 2.5 Flare":    "openai/gpt-image-2.5-flare",     # WAVESPEED / KIE / FAL
     "GPT Image 2.5 Sunburst": "openai/gpt-image-2.5-sunburst",  # WAVESPEED / KIE / FAL
@@ -508,7 +510,7 @@ class OnyxNanoBananaAIO:
                 # la liste complète.
                 "image_size": (["1K", "2K", "4K", "8K", "480p", "720p", "1080p"], {
                     "default": "2K",
-                    "tooltip": "Output resolution (image: 1K/2K/4K/8K · video: 480p/720p/1080p)\n8K disponible uniquement sur Nano Banana Pro via WaveSpeed (edit-ultra).",
+                    "tooltip": "Output resolution (image: 1K/2K/4K/8K · video: 480p/720p/1080p)\n8K: Nano Banana 3 (all providers) or Nano Banana Pro via WaveSpeed (edit-ultra).",
                 }),
             },
             "optional": {

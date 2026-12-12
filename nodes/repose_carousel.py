@@ -27,7 +27,7 @@ REPOSE_PRESETS = [
 ]
 
 # Image models available for this node (image-only, no video)
-_IMAGE_MODELS = ["Nano Banana Pro", "Nano Banana 2.1", "Nano Banana 2", "Seedream 5 Pro", "GPT Image 2.0"]
+_IMAGE_MODELS = ["Nano Banana 3", "Nano Banana Pro", "Nano Banana 2.1", "Nano Banana 2", "Seedream 5.5", "Seedream 5 Pro", "GPT Image 2.0"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────

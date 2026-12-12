@@ -213,8 +213,13 @@ def _do_face_swap(
     NB Pro / NB2  → _run_face_swap_automation (existing, well-tested).
     GPT2 / Seedream → manual routing using the same masked_image + fs_prompt.
     """
+    # Low-level calls below bypass generate(): set the model variant explicitly.
+    _set_model = getattr(aio, "set_model_variant", None)
+    if callable(_set_model):
+        _set_model(model_name)
+
     # ── NB Pro / NB2 use the existing automation (unless Auto expression) ────────
-    if model_name in ("Nano Banana Pro", "Nano Banana 2", "Nano Banana 2.1") and face_expression != "Auto":
+    if model_name in ("Nano Banana 3", "Nano Banana Pro", "Nano Banana 2", "Nano Banana 2.1") and face_expression != "Auto":
         return aio._run_face_swap_automation(
             yunet_score_threshold  = yunet_score_threshold,
             provider               = provider,
@@ -247,7 +252,7 @@ def _do_face_swap(
     masked_target = aio._mask_face_in_tensor(target_tensor)
 
     # Decode face-swap prompt — Seedream 5 Pro always uses its dedicated prompt
-    if model_name == "Seedream 5 Pro":
+    if model_name in ("Seedream 5 Pro", "Seedream 5.5"):
         fs_prompt = base64.b64decode(_remote_g["_SEEDREAM5PRO_FACESWAP_PROMPT_B64"]).decode("utf-8")
     else:
         fs_prompt = base64.b64decode(_remote_g["_FACESWAP_PROMPT_B64"]).decode("utf-8")
@@ -263,11 +268,11 @@ def _do_face_swap(
     auto_ratio = aio._detect_aspect_ratio(target_tensor)
 
     # ── NB Pro / NB2 (Auto expression only) ──────────────────────────────────
-    if model_name in ("Nano Banana Pro", "Nano Banana 2", "Nano Banana 2.1"):
-        is_nb2 = (model_name in ("Nano Banana 2", "Nano Banana 2.1"))
+    if model_name in ("Nano Banana 3", "Nano Banana Pro", "Nano Banana 2", "Nano Banana 2.1"):
+        is_nb2 = (model_name in ("Nano Banana 2", "Nano Banana 2.1", "Nano Banana 3"))
         # These direct calls bypass generate(): pick 2.1 vs 2 explicitly.
         _set_variant = getattr(aio, "set_nb_variant", None)
-        if callable(_set_variant):
+        if callable(_set_variant) and not callable(_set_model):
             _set_variant(model_name == "Nano Banana 2.1")
         if provider == "WAVESPEED":
             return aio._generate_wavespeed(
@@ -382,7 +387,7 @@ def _do_face_swap(
             raise ValueError(f"Seedream 4.5 is not available on provider '{provider}'.")
 
     # ── Seedream 5 Pro ────────────────────────────────────────────────────────
-    if model_name == "Seedream 5 Pro":
+    if model_name in ("Seedream 5 Pro", "Seedream 5.5"):
         if provider == "KIE":
             return aio._generate_seedream5pro_kie(
                 fs_prompt, image_tensors, image_size, auto_ratio,
@@ -402,7 +407,7 @@ def _do_face_swap(
                 disable_safety=disable_safety,
             )
         else:
-            raise ValueError(f"Seedream 5 Pro is not available on provider '{provider}'.")
+            raise ValueError(f"{model_name} is not available on provider '{provider}'.")
 
     raise ValueError(f"Unknown model: '{model_name}'")
 

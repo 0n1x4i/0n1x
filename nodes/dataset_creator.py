@@ -8,7 +8,7 @@
 Onyx Dataset Creator
 Generates a face-swapped dataset from pre-made body preset samples.
 Presets (Flat / Skinny / Normal / Curvy / Large) live under Resources/.
-Model chain: Nano Banana Pro (5 retries) → Nano Banana 2 (5 retries).
+Model chain: selected model → Nano Banana Pro → Nano Banana 2.
 Resume support via processed.json in the output folder.
 
 The orchestration logic (prompt tuning per preset/image, retry loop, background
@@ -58,6 +58,7 @@ def _find_resources_dir():
 _RESOURCES_DIR = _find_resources_dir()
 
 PRESET_NAMES = ["Flat", "Skinny", "Normal", "Curvy", "Large", "Athletic", "Test"]
+DATASET_MODELS = ["Nano Banana 3", "Nano Banana Pro", "Nano Banana 2.1", "Nano Banana 2", "Seedream 5.5"]
 
 
 class OnyxDatasetCreatorNode:
@@ -124,6 +125,13 @@ class OnyxDatasetCreatorNode:
                                "1 JSON = 1 project = 1 parallel worker slot.",
                 }),
             },
+            "optional": {
+                "model": (DATASET_MODELS, {
+                    "default": "Nano Banana 3",
+                    "tooltip": "First model tried for each image. If it fails, the node falls back to "
+                               "Nano Banana Pro, then Nano Banana 2.",
+                }),
+            },
         }
 
     RETURN_TYPES  = ("IMAGE", "STRING")
@@ -134,7 +142,7 @@ class OnyxDatasetCreatorNode:
     DESCRIPTION   = (
         "Onyx Dataset Creator\n"
         "Generates a face-swapped dataset from pre-made body preset samples.\n"
-        "Chain: Nano Banana Pro (×5) → Nano Banana 2 (×5).\n"
+        "Chain: selected model → Nano Banana Pro → Nano Banana 2.\n"
         "Resume support: already-processed images are automatically skipped."
     )
 
@@ -154,6 +162,7 @@ class OnyxDatasetCreatorNode:
         fal_api_key,
         kie_api_key,
         vertex_json_folder,
+        model="Nano Banana 3",
     ):
         ensure_profile_ready()
         try:
@@ -178,6 +187,7 @@ class OnyxDatasetCreatorNode:
             do_face_swap=_do_face_swap,
             ensure_yunet_model=_ensure_yunet_model,
             pil_to_tensor=pil_to_tensor,
+            model=model,
         )
 
 

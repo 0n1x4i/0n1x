@@ -167,6 +167,23 @@
     "updated": "2026-11-01",
     "_comment": "Price per generated image (image section, keyed by image_size) or per second of video (video section, keyed by resolution). '*' = any size. '_reference' is the model owner's list price, used as an indicative figure for a provider whose own price is not listed here (shown with a ≈ and the word 'indicative'). Fill in or correct your own rates: a local override file _cache/pricing_override.json (same shape as this 'pricing' block) wins over everything.",
     "image": {
+      "Nano Banana 3": {
+        "GOOGLE": {
+          "1K": 0.0336,
+          "2K": 0.0504,
+          "4K": 0.113,
+          "8K": 0.3402
+        },
+        "WAVESPEED": {
+          "*": 0.055
+        },
+        "_reference": {
+          "1K": 0.0336,
+          "2K": 0.0504,
+          "4K": 0.113,
+          "8K": 0.3402
+        }
+      },
       "Nano Banana Pro": {
         "GOOGLE": {
           "1K": 0.134,
